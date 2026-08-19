@@ -40,7 +40,7 @@
         /* карточки статистики */
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
             gap: 16px;
             margin-bottom: 28px;
         }
@@ -87,7 +87,7 @@
             margin-top: 4px;
         }
 
-        /* таблица авто */
+        /* карточка графика */
         .card {
             background: var(--card-bg);
             backdrop-filter: blur(8px);
@@ -103,7 +103,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 16px;
+            margin-bottom: 18px;
             flex-wrap: wrap;
             gap: 12px;
         }
@@ -151,60 +151,95 @@
             pointer-events: none;
         }
 
-        .table-wrap {
-            overflow-x: auto;
-            border-radius: 14px;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 15px;
-        }
-
-        th {
-            text-align: left;
-            padding: 14px 12px;
+        /* переключатель */
+        .toggle-group {
+            display: flex;
             background: rgba(139, 92, 246, 0.08);
-            color: var(--text-main);
-            font-weight: 700;
-            border-bottom: 2px solid rgba(139, 92, 246, 0.15);
-        }
-
-        td {
-            padding: 12px 12px;
-            border-bottom: 1px solid rgba(139, 92, 246, 0.06);
-            color: #1f1b2e;
-        }
-
-        tr:hover td {
-            background: rgba(139, 92, 246, 0.04);
-        }
-
-        .highlight-bar {
-            display: inline-block;
-            height: 8px;
-            background: linear-gradient(90deg, var(--grad-start), var(--grad-end));
             border-radius: 40px;
-            min-width: 4px;
+            padding: 4px;
+            border: 1px solid rgba(139, 92, 246, 0.12);
         }
 
-        .badge {
-            background: rgba(139, 92, 246, 0.12);
-            padding: 2px 14px;
-            border-radius: 40px;
+        .toggle-btn {
+            padding: 6px 18px;
+            border: none;
+            background: transparent;
+            border-radius: 30px;
             font-weight: 600;
-            color: var(--text-muted);
             font-size: 13px;
-            display: inline-block;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
         }
 
-        .empty-message {
+        .toggle-btn.active {
+            background: white;
+            color: var(--text-main);
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.15);
+        }
+
+        .toggle-btn:hover:not(.active) {
+            background: rgba(255,255,255,0.4);
+        }
+
+        /* график */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 260px;
+            display: flex;
+            align-items: flex-end;
+            gap: 6px;
+            padding-top: 10px;
+            overflow-x: auto;
+            padding-bottom: 30px;
+        }
+
+        .chart-bar-wrap {
+            flex: 1;
+            min-width: 28px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100%;
+            justify-content: flex-end;
+        }
+
+        .chart-bar {
+            width: 100%;
+            max-width: 40px;
+            border-radius: 6px 6px 0 0;
+            background: linear-gradient(180deg, #8b5cf6, #6d28d9);
+            transition: height 0.4s ease;
+            min-height: 2px;
+            position: relative;
+        }
+
+        .chart-bar-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-top: 6px;
+            font-weight: 600;
+            opacity: 0.7;
+            white-space: nowrap;
+        }
+
+        .chart-bar-value {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 4px;
+            opacity: 0.8;
+        }
+
+        .chart-empty {
             text-align: center;
             color: var(--text-muted);
-            padding: 32px 0;
-            opacity: 0.6;
+            padding: 40px 0;
+            opacity: 0.5;
             font-weight: 500;
+            width: 100%;
         }
 
         .status-dot {
@@ -237,11 +272,23 @@
             font-weight: 500;
         }
 
+        .badge {
+            background: rgba(139, 92, 246, 0.12);
+            padding: 2px 14px;
+            border-radius: 40px;
+            font-weight: 600;
+            color: var(--text-muted);
+            font-size: 13px;
+            display: inline-block;
+        }
+
         @media (max-width: 600px) {
             body { padding: 12px; }
             .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
             .stat-number { font-size: 28px; }
             .card { padding: 16px; }
+            .chart-container { height: 180px; gap: 4px; }
+            .chart-bar-wrap { min-width: 20px; }
         }
     </style>
 </head>
@@ -273,7 +320,7 @@
         <div class="stat-card">
             <div class="stat-number" id="stat-pallets">0</div>
             <div class="stat-label">📦 Всего палет</div>
-            <div class="stat-sub">сумма по очереди</div>
+            <div class="stat-sub">в очереди</div>
         </div>
         <div class="stat-card">
             <div class="stat-number" id="stat-unique">0</div>
@@ -282,33 +329,25 @@
         </div>
     </div>
 
-    <!-- таблица частоты авто -->
+    <!-- график по часам -->
     <div class="card">
         <div class="card-header">
             <div class="card-title">
-                📊 Частота автомобилей
-                <small>в очереди</small>
+                📊 Почасовая статистика
+                <small>за сегодня</small>
             </div>
-            <span class="badge" id="car-count-badge">0 машин</span>
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <span class="badge" id="chart-badge">0 записей</span>
+                <div class="toggle-group">
+                    <button class="toggle-btn active" data-mode="cars" onclick="switchChartMode('cars')">🚚 Авто</button>
+                    <button class="toggle-btn" data-mode="pallets" onclick="switchChartMode('pallets')">📦 Палеты</button>
+                </div>
+            </div>
         </div>
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Автомобиль</th>
-                        <th style="text-align: center;">Кол-во</th>
-                        <th style="text-align: right;">Доля</th>
-                    </tr>
-                </thead>
-                <tbody id="car-frequency-body">
-                    <tr><td colspan="3" class="empty-message">Нет данных</td></tr>
-                </tbody>
-            </table>
+        <div class="chart-container" id="chart-container">
+            <div class="chart-empty">Загрузка данных…</div>
         </div>
     </div>
-
-    <!-- скрытая инфа для today (храним историю) -->
-    <div style="display: none;" id="hidden-history"></div>
 </div>
 
 <script>
@@ -317,11 +356,12 @@
         "https://script.google.com/macros/s/AKfycbxfLB7IK12S9ByWjPa-wYQuQEkKFfU47GcEd3bVzpIU0otnYpAMRlejiJGBiRYNuL1Z/exec";
 
     // ---------- состояние ----------
-    let allRows = [];            // все строки (сырые)
-    let completedToday = 0;      // кеш выгруженных сегодня (обновляется при загрузке)
+    let allRows = [];
+    let completedToday = 0;
     let isUpdating = false;
     let updateTimer = null;
     let lastUpdateTime = null;
+    let chartMode = 'cars'; // 'cars' | 'pallets'
 
     // ---------- DOM ----------
     const $ = id => document.getElementById(id);
@@ -329,6 +369,7 @@
     const statusMsg = $('status-message');
     const lastUpdateEl = $('last-update');
     const refreshBtn = $('refresh-btn');
+    const chartContainer = $('chart-container');
 
     // ---------- helpers ----------
     function setStatus(text, type = 'idle') {
@@ -373,15 +414,11 @@
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
             const raw = await response.json();
-            // заголовок пропускаем (raw[0] — заголовки)
             allRows = raw.slice(1).filter(row => row.length >= 4);
 
-            // обновляем статистику выгрузки за сегодня
             computeTodayStats();
-
-            // отрисовка
             renderStats();
-            renderFrequency();
+            renderChart();
             updateLastUpdateTime();
             setStatus('✅ Данные актуальны', 'idle');
             setTimeout(() => {
@@ -395,10 +432,9 @@
             } else {
                 setStatus('⚠️ Ошибка сети', 'error');
             }
-            // если данные есть — показываем их
             if (allRows.length > 0) {
                 renderStats();
-                renderFrequency();
+                renderChart();
             }
         } finally {
             isUpdating = false;
@@ -408,12 +444,9 @@
 
     // ---------- вычисление "выгружено сегодня" ----------
     function computeTodayStats() {
-        // сегодняшняя дата (без времени)
         const today = new Date();
-        const todayStr = today.toISOString().slice(0, 10); // YYYY-MM-DD
+        const todayStr = today.toISOString().slice(0, 10);
 
-        // считаем только те строки, где колонка D (индекс 3) === "Да"
-        // и колонка A (индекс 0) — дата/время
         let countToday = 0;
         for (const row of allRows) {
             const colD = row[3] ? String(row[3]).trim() : '';
@@ -426,38 +459,29 @@
                 if (!isNaN(d.getTime())) {
                     rowDate = d.toISOString().slice(0, 10);
                 } else {
-                    // попытка извлечь YYYY-MM-DD из строки
                     const match = String(timeRaw).match(/(\d{4}-\d{2}-\d{2})/);
                     if (match) rowDate = match[1];
                 }
             } catch (_) {}
 
-            if (rowDate === todayStr) {
-                countToday++;
-            }
+            if (rowDate === todayStr) countToday++;
         }
         completedToday = countToday;
     }
 
     // ---------- рендер статистики ----------
     function renderStats() {
-        // 1. всего в очереди (не выгружено)
         const queueRows = allRows.filter(row => {
             const colD = row[3] ? String(row[3]).trim() : '';
             return colD !== 'Да';
         });
 
-        const totalInQueue = queueRows.length;
-        $('stat-total').textContent = totalInQueue;
+        $('stat-total').textContent = queueRows.length;
 
-        // 2. выгружено сегодня
         $('stat-today').textContent = completedToday;
         const today = new Date();
-        const dateStr = today.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
-        $('stat-today-date').textContent = dateStr;
+        $('stat-today-date').textContent = today.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
 
-        // 3. палеты (сумма по колонке B? предположим колонка 2 — палеты)
-        // если нет — считаем 0. В вашем примере колонки: A - время, B - авто, C - палеты?, D - статус
         let palletSum = 0;
         for (const row of queueRows) {
             const val = row[2] !== undefined ? parseFloat(String(row[2]).replace(',', '.')) : 0;
@@ -465,7 +489,6 @@
         }
         $('stat-pallets').textContent = Math.round(palletSum);
 
-        // 4. уникальных авто
         const cars = new Set();
         for (const row of queueRows) {
             const car = row[1] ? String(row[1]).trim() : '';
@@ -474,53 +497,85 @@
         $('stat-unique').textContent = cars.size;
     }
 
-    // ---------- рендер частоты автомобилей ----------
-    function renderFrequency() {
-        const tbody = $('car-frequency-body');
-        // только не выгруженные
+    // ---------- рендер графика (по часам за сегодня) ----------
+    function renderChart() {
+        const today = new Date();
+        const todayStr = today.toISOString().slice(0, 10);
+
+        // берём только не выгруженные (в очереди)
         const queueRows = allRows.filter(row => {
             const colD = row[3] ? String(row[3]).trim() : '';
             return colD !== 'Да';
         });
 
-        // подсчёт
-        const freq = new Map();
+        // группировка по часам
+        const hourMap = new Map();
+        for (let h = 0; h < 24; h++) hourMap.set(h, { cars: 0, pallets: 0 });
+
+        let totalRecords = 0;
         for (const row of queueRows) {
-            const car = row[1] ? String(row[1]).trim() : '';
-            if (!car) continue;
-            freq.set(car, (freq.get(car) || 0) + 1);
+            const timeRaw = row[0] || '';
+            let hour = -1;
+            try {
+                const d = new Date(timeRaw);
+                if (!isNaN(d.getTime())) {
+                    const rowDate = d.toISOString().slice(0, 10);
+                    if (rowDate === todayStr) {
+                        hour = d.getHours();
+                    }
+                } else {
+                    // парсим строку вида "2025-01-15 14:30:00"
+                    const match = String(timeRaw).match(/(\d{4}-\d{2}-\d{2})\s+(\d{2}):/);
+                    if (match && match[1] === todayStr) {
+                        hour = parseInt(match[2], 10);
+                    }
+                }
+            } catch (_) {}
+
+            if (hour >= 0 && hour < 24) {
+                const entry = hourMap.get(hour);
+                if (entry) {
+                    entry.cars += 1;
+                    const palletVal = row[2] !== undefined ? parseFloat(String(row[2]).replace(',', '.')) : 0;
+                    if (!isNaN(palletVal) && palletVal > 0) entry.pallets += palletVal;
+                    totalRecords++;
+                }
+            }
         }
 
-        // сортировка по убыванию
-        const sorted = Array.from(freq.entries()).sort((a, b) => b[1] - a[1]);
+        $('chart-badge').textContent = `${totalRecords} записей`;
 
-        $('car-count-badge').textContent = `${sorted.length} машин`;
-
-        if (sorted.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="3" class="empty-message">Нет автомобилей в очереди</td></tr>`;
-            return;
-        }
-
-        const totalCars = sorted.reduce((sum, [, count]) => sum + count, 0);
+        // строим график
+        const maxVal = chartMode === 'cars'
+            ? Math.max(1, ...Array.from(hourMap.values()).map(v => v.cars))
+            : Math.max(1, ...Array.from(hourMap.values()).map(v => v.pallets));
 
         let html = '';
-        for (const [car, count] of sorted) {
-            const percent = totalCars > 0 ? (count / totalCars * 100) : 0;
-            const barWidth = Math.max(4, percent * 2.5); // масштаб
+        for (let h = 0; h < 24; h++) {
+            const data = hourMap.get(h);
+            const value = chartMode === 'cars' ? data.cars : Math.round(data.pallets * 10) / 10;
+            const percent = maxVal > 0 ? (value / maxVal) * 100 : 0;
+
             html += `
-                <tr>
-                    <td><strong>${car}</strong></td>
-                    <td style="text-align: center; font-weight: 600;">${count}</td>
-                    <td style="text-align: right;">
-                        <span style="display: inline-flex; align-items: center; gap: 10px; width: 100%; justify-content: flex-end;">
-                            <span style="font-size: 13px; color: var(--text-muted);">${percent.toFixed(1)}%</span>
-                            <span class="highlight-bar" style="width: ${Math.min(barWidth, 120)}px;"></span>
-                        </span>
-                    </td>
-                </tr>
+                <div class="chart-bar-wrap">
+                    <div class="chart-bar-value">${value > 0 ? value : ''}</div>
+                    <div class="chart-bar" style="height: ${Math.max(2, percent)}%;"></div>
+                    <div class="chart-bar-label">${String(h).padStart(2, '0')}:00</div>
+                </div>
             `;
         }
-        tbody.innerHTML = html;
+
+        chartContainer.innerHTML = html;
+    }
+
+    // ---------- переключение режима ----------
+    function switchChartMode(mode) {
+        chartMode = mode;
+        // обновляем активную кнопку
+        document.querySelectorAll('.toggle-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.mode === mode);
+        });
+        renderChart();
     }
 
     // ---------- ручное обновление ----------
@@ -533,7 +588,7 @@
         if (updateTimer) clearInterval(updateTimer);
         updateTimer = setInterval(() => {
             loadData(true);
-        }, 60000); // 60 сек
+        }, 60000);
     }
 
     // ---------- инициализация ----------
@@ -550,6 +605,7 @@
 
     // экспорт для onclick
     window.manualRefresh = manualRefresh;
+    window.switchChartMode = switchChartMode;
 </script>
 </body>
 </html>
