@@ -40,7 +40,7 @@
         /* карточки статистики */
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
             gap: 16px;
             margin-bottom: 28px;
         }
@@ -63,7 +63,7 @@
         }
 
         .stat-number {
-            font-size: 36px;
+            font-size: 34px;
             font-weight: 800;
             background: linear-gradient(135deg, var(--grad-start), var(--grad-end));
             -webkit-background-clip: text;
@@ -73,7 +73,7 @@
         }
 
         .stat-label {
-            font-size: 14px;
+            font-size: 13px;
             color: var(--text-muted);
             font-weight: 600;
             margin-top: 4px;
@@ -81,10 +81,10 @@
         }
 
         .stat-sub {
-            font-size: 12px;
+            font-size: 11px;
             color: var(--text-muted);
-            opacity: 0.7;
-            margin-top: 4px;
+            opacity: 0.6;
+            margin-top: 2px;
         }
 
         /* карточка графика */
@@ -285,7 +285,7 @@
         @media (max-width: 600px) {
             body { padding: 12px; }
             .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
-            .stat-number { font-size: 28px; }
+            .stat-number { font-size: 26px; }
             .card { padding: 16px; }
             .chart-container { height: 180px; gap: 4px; }
             .chart-bar-wrap { min-width: 20px; }
@@ -305,27 +305,27 @@
         <button class="btn-refresh" id="refresh-btn" onclick="manualRefresh()">⟳ Обновить</button>
     </div>
 
-    <!-- статистика -->
+    <!-- статистика за сегодня -->
     <div class="stats-grid" id="stats-grid">
         <div class="stat-card">
-            <div class="stat-number" id="stat-total">0</div>
-            <div class="stat-label">🚛 В очереди</div>
-            <div class="stat-sub">ТОП-10 отображается</div>
+            <div class="stat-number" id="stat-queue-cars">0</div>
+            <div class="stat-label">🚛 ТС в очереди</div>
+            <div class="stat-sub">сейчас</div>
         </div>
         <div class="stat-card">
-            <div class="stat-number" id="stat-today">0</div>
-            <div class="stat-label">✅ Выгружено сегодня</div>
-            <div class="stat-sub" id="stat-today-date">—</div>
+            <div class="stat-number" id="stat-queue-pallets">0</div>
+            <div class="stat-label">📦 Палет в очереди</div>
+            <div class="stat-sub">сейчас</div>
         </div>
         <div class="stat-card">
-            <div class="stat-number" id="stat-pallets">0</div>
-            <div class="stat-label">📦 Всего палет</div>
-            <div class="stat-sub">в очереди</div>
+            <div class="stat-number" id="stat-unloaded-cars">0</div>
+            <div class="stat-label">✅ Выгружено ТС</div>
+            <div class="stat-sub" id="stat-today-date">сегодня</div>
         </div>
         <div class="stat-card">
-            <div class="stat-number" id="stat-unique">0</div>
-            <div class="stat-label">🚚 Уникальных авто</div>
-            <div class="stat-sub">в очереди</div>
+            <div class="stat-number" id="stat-unloaded-pallets">0</div>
+            <div class="stat-label">📦 Выгружено палет</div>
+            <div class="stat-sub">сегодня</div>
         </div>
     </div>
 
@@ -339,7 +339,7 @@
             <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
                 <span class="badge" id="chart-badge">0 записей</span>
                 <div class="toggle-group">
-                    <button class="toggle-btn active" data-mode="cars" onclick="switchChartMode('cars')">🚚 Авто</button>
+                    <button class="toggle-btn active" data-mode="cars" onclick="switchChartMode('cars')">🚚 ТС</button>
                     <button class="toggle-btn" data-mode="pallets" onclick="switchChartMode('pallets')">📦 Палеты</button>
                 </div>
             </div>
@@ -357,7 +357,6 @@
 
     // ---------- состояние ----------
     let allRows = [];
-    let completedToday = 0;
     let isUpdating = false;
     let updateTimer = null;
     let lastUpdateTime = null;
@@ -416,7 +415,6 @@
             const raw = await response.json();
             allRows = raw.slice(1).filter(row => row.length >= 4);
 
-            computeTodayStats();
             renderStats();
             renderChart();
             updateLastUpdateTime();
@@ -442,16 +440,39 @@
         }
     }
 
-    // ---------- вычисление "выгружено сегодня" ----------
-    function computeTodayStats() {
+    // ---------- рендер статистики (4 показателя за сегодня) ----------
+    function renderStats() {
         const today = new Date();
         const todayStr = today.toISOString().slice(0, 10);
 
-        let countToday = 0;
-        for (const row of allRows) {
+        // Разделяем на "в очереди" (D !== "Да") и "выгружено" (D === "Да")
+        const queueRows = allRows.filter(row => {
             const colD = row[3] ? String(row[3]).trim() : '';
-            if (colD !== 'Да') continue;
+            return colD !== 'Да';
+        });
 
+        const unloadedRows = allRows.filter(row => {
+            const colD = row[3] ? String(row[3]).trim() : '';
+            return colD === 'Да';
+        });
+
+        // ---- 1. ТС в очереди (все) ----
+        const queueCars = queueRows.length;
+        $('stat-queue-cars').textContent = queueCars;
+
+        // ---- 2. Палет в очереди (сумма по col 2) ----
+        let queuePallets = 0;
+        for (const row of queueRows) {
+            const val = row[2] !== undefined ? parseFloat(String(row[2]).replace(',', '.')) : 0;
+            if (!isNaN(val) && val > 0) queuePallets += val;
+        }
+        $('stat-queue-pallets').textContent = Math.round(queuePallets);
+
+        // ---- 3. Выгружено ТС за сегодня ----
+        let unloadedCarsToday = 0;
+        let unloadedPalletsToday = 0;
+
+        for (const row of unloadedRows) {
             const timeRaw = row[0] || '';
             let rowDate = '';
             try {
@@ -464,45 +485,27 @@
                 }
             } catch (_) {}
 
-            if (rowDate === todayStr) countToday++;
+            if (rowDate === todayStr) {
+                unloadedCarsToday++;
+                const palletVal = row[2] !== undefined ? parseFloat(String(row[2]).replace(',', '.')) : 0;
+                if (!isNaN(palletVal) && palletVal > 0) unloadedPalletsToday += palletVal;
+            }
         }
-        completedToday = countToday;
+
+        $('stat-unloaded-cars').textContent = unloadedCarsToday;
+        $('stat-unloaded-pallets').textContent = Math.round(unloadedPalletsToday);
+
+        // дата для подписи
+        const dateStr = today.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+        $('stat-today-date').textContent = dateStr;
     }
 
-    // ---------- рендер статистики ----------
-    function renderStats() {
-        const queueRows = allRows.filter(row => {
-            const colD = row[3] ? String(row[3]).trim() : '';
-            return colD !== 'Да';
-        });
-
-        $('stat-total').textContent = queueRows.length;
-
-        $('stat-today').textContent = completedToday;
-        const today = new Date();
-        $('stat-today-date').textContent = today.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
-
-        let palletSum = 0;
-        for (const row of queueRows) {
-            const val = row[2] !== undefined ? parseFloat(String(row[2]).replace(',', '.')) : 0;
-            if (!isNaN(val) && val > 0) palletSum += val;
-        }
-        $('stat-pallets').textContent = Math.round(palletSum);
-
-        const cars = new Set();
-        for (const row of queueRows) {
-            const car = row[1] ? String(row[1]).trim() : '';
-            if (car) cars.add(car);
-        }
-        $('stat-unique').textContent = cars.size;
-    }
-
-    // ---------- рендер графика (по часам за сегодня) ----------
+    // ---------- рендер графика (по часам за сегодня, только очередь) ----------
     function renderChart() {
         const today = new Date();
         const todayStr = today.toISOString().slice(0, 10);
 
-        // берём только не выгруженные (в очереди)
+        // только не выгруженные (в очереди)
         const queueRows = allRows.filter(row => {
             const colD = row[3] ? String(row[3]).trim() : '';
             return colD !== 'Да';
@@ -524,7 +527,6 @@
                         hour = d.getHours();
                     }
                 } else {
-                    // парсим строку вида "2025-01-15 14:30:00"
                     const match = String(timeRaw).match(/(\d{4}-\d{2}-\d{2})\s+(\d{2}):/);
                     if (match && match[1] === todayStr) {
                         hour = parseInt(match[2], 10);
@@ -545,7 +547,6 @@
 
         $('chart-badge').textContent = `${totalRecords} записей`;
 
-        // строим график
         const maxVal = chartMode === 'cars'
             ? Math.max(1, ...Array.from(hourMap.values()).map(v => v.cars))
             : Math.max(1, ...Array.from(hourMap.values()).map(v => v.pallets));
@@ -571,7 +572,6 @@
     // ---------- переключение режима ----------
     function switchChartMode(mode) {
         chartMode = mode;
-        // обновляем активную кнопку
         document.querySelectorAll('.toggle-btn').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.mode === mode);
         });
@@ -603,7 +603,6 @@
         if (updateTimer) clearInterval(updateTimer);
     });
 
-    // экспорт для onclick
     window.manualRefresh = manualRefresh;
     window.switchChartMode = switchChartMode;
 </script>
