@@ -55,11 +55,25 @@
             border: 1px solid rgba(255, 255, 255, 0.5);
             text-align: center;
             transition: all 0.2s;
+            cursor: pointer;
+            position: relative;
         }
 
         .stat-card:hover {
             transform: translateY(-3px);
             box-shadow: 0 24px 48px -12px rgba(79, 70, 229, 0.35);
+        }
+
+        .stat-card:active {
+            transform: scale(0.97);
+        }
+
+        .stat-card .click-hint {
+            font-size: 10px;
+            color: var(--text-muted);
+            opacity: 0.4;
+            margin-top: 6px;
+            font-weight: 500;
         }
 
         .stat-number {
@@ -282,6 +296,134 @@
             display: inline-block;
         }
 
+        /* Модальное окно с таблицей */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(46, 16, 101, 0.4);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: fadeIn 0.25s ease;
+            padding: 20px;
+        }
+
+        .modal-box {
+            background: white;
+            max-width: 700px;
+            width: 100%;
+            max-height: 80vh;
+            border-radius: 28px;
+            box-shadow: 0 30px 50px -20px rgba(79, 70, 229, 0.5);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            animation: slideUp 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            padding: 24px 28px 16px;
+            border-bottom: 1px solid rgba(139, 92, 246, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .modal-header h3 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-main);
+            background: linear-gradient(135deg, #7c3aed, #4f46e5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .modal-close {
+            background: #f3f0ff;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close:hover {
+            background: #ede9fe;
+            transform: rotate(90deg);
+        }
+
+        .modal-body {
+            padding: 20px 28px 28px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .modal-body table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        .modal-body th {
+            text-align: left;
+            padding: 10px 12px;
+            background: rgba(139, 92, 246, 0.06);
+            color: var(--text-main);
+            font-weight: 700;
+            border-bottom: 2px solid rgba(139, 92, 246, 0.12);
+            position: sticky;
+            top: 0;
+            background: white;
+            z-index: 1;
+        }
+
+        .modal-body td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(139, 92, 246, 0.05);
+            color: #1f1b2e;
+        }
+
+        .modal-body tr:hover td {
+            background: rgba(139, 92, 246, 0.04);
+        }
+
+        .modal-body .empty-message {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 32px 0;
+            opacity: 0.6;
+            font-weight: 500;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px) scale(0.96);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
         @media (max-width: 600px) {
             body { padding: 12px; }
             .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -289,6 +431,11 @@
             .card { padding: 16px; }
             .chart-container { height: 180px; gap: 4px; }
             .chart-bar-wrap { min-width: 20px; }
+            .modal-box { max-height: 90vh; }
+            .modal-header { padding: 16px 20px 12px; }
+            .modal-body { padding: 12px 16px 16px; }
+            .modal-body table { font-size: 12px; }
+            .modal-body th, .modal-body td { padding: 6px 8px; }
         }
     </style>
 </head>
@@ -307,25 +454,29 @@
 
     <!-- статистика за сегодня -->
     <div class="stats-grid" id="stats-grid">
-        <div class="stat-card">
+        <div class="stat-card" data-type="queue-cars" onclick="openModal('queue-cars')">
             <div class="stat-number" id="stat-queue-cars">0</div>
             <div class="stat-label">🚛 ТС в очереди</div>
             <div class="stat-sub">сейчас</div>
+            <div class="click-hint">▼ нажмите для списка</div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card" data-type="queue-pallets" onclick="openModal('queue-pallets')">
             <div class="stat-number" id="stat-queue-pallets">0</div>
             <div class="stat-label">📦 Палет в очереди</div>
             <div class="stat-sub">сейчас</div>
+            <div class="click-hint">▼ нажмите для списка</div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card" data-type="unloaded-cars" onclick="openModal('unloaded-cars')">
             <div class="stat-number" id="stat-unloaded-cars">0</div>
             <div class="stat-label">✅ Выгружено ТС</div>
             <div class="stat-sub" id="stat-today-date">сегодня</div>
+            <div class="click-hint">▼ нажмите для списка</div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card" data-type="unloaded-pallets" onclick="openModal('unloaded-pallets')">
             <div class="stat-number" id="stat-unloaded-pallets">0</div>
             <div class="stat-label">📦 Выгружено палет</div>
             <div class="stat-sub">сегодня</div>
+            <div class="click-hint">▼ нажмите для списка</div>
         </div>
     </div>
 
@@ -360,7 +511,7 @@
     let isUpdating = false;
     let updateTimer = null;
     let lastUpdateTime = null;
-    let chartMode = 'cars'; // 'cars' | 'pallets'
+    let chartMode = 'cars';
 
     // ---------- DOM ----------
     const $ = id => document.getElementById(id);
@@ -440,12 +591,177 @@
         }
     }
 
-    // ---------- рендер статистики (4 показателя за сегодня) ----------
+    // ---------- получение данных для модалки ----------
+    function getModalData(type) {
+        const today = new Date();
+        const todayStr = today.toISOString().slice(0, 10);
+
+        let rows = [];
+
+        switch(type) {
+            case 'queue-cars':
+                // Все ТС в очереди (статус !== "Да")
+                rows = allRows.filter(row => {
+                    const colD = row[3] ? String(row[3]).trim() : '';
+                    return colD !== 'Да';
+                });
+                break;
+            case 'queue-pallets':
+                // Все ТС в очереди с палетами > 0
+                rows = allRows.filter(row => {
+                    const colD = row[3] ? String(row[3]).trim() : '';
+                    if (colD === 'Да') return false;
+                    const palletVal = row[2] !== undefined ? parseFloat(String(row[2]).replace(',', '.')) : 0;
+                    return !isNaN(palletVal) && palletVal > 0;
+                });
+                break;
+            case 'unloaded-cars':
+                // Выгруженные ТС за сегодня
+                rows = allRows.filter(row => {
+                    const colD = row[3] ? String(row[3]).trim() : '';
+                    if (colD !== 'Да') return false;
+                    const timeRaw = row[0] || '';
+                    let rowDate = '';
+                    try {
+                        const d = new Date(timeRaw);
+                        if (!isNaN(d.getTime())) {
+                            rowDate = d.toISOString().slice(0, 10);
+                        } else {
+                            const match = String(timeRaw).match(/(\d{4}-\d{2}-\d{2})/);
+                            if (match) rowDate = match[1];
+                        }
+                    } catch (_) {}
+                    return rowDate === todayStr;
+                });
+                break;
+            case 'unloaded-pallets':
+                // Выгруженные ТС за сегодня с палетами > 0
+                rows = allRows.filter(row => {
+                    const colD = row[3] ? String(row[3]).trim() : '';
+                    if (colD !== 'Да') return false;
+                    const timeRaw = row[0] || '';
+                    let rowDate = '';
+                    try {
+                        const d = new Date(timeRaw);
+                        if (!isNaN(d.getTime())) {
+                            rowDate = d.toISOString().slice(0, 10);
+                        } else {
+                            const match = String(timeRaw).match(/(\d{4}-\d{2}-\d{2})/);
+                            if (match) rowDate = match[1];
+                        }
+                    } catch (_) {}
+                    if (rowDate !== todayStr) return false;
+                    const palletVal = row[2] !== undefined ? parseFloat(String(row[2]).replace(',', '.')) : 0;
+                    return !isNaN(palletVal) && palletVal > 0;
+                });
+                break;
+            default:
+                return [];
+        }
+
+        // Сортируем по времени (первые свежие)
+        return rows.sort((a, b) => {
+            const timeA = a[0] || '';
+            const timeB = b[0] || '';
+            return String(timeB).localeCompare(String(timeA));
+        });
+    }
+
+    // ---------- открытие модалки ----------
+    function openModal(type) {
+        const data = getModalData(type);
+        const titles = {
+            'queue-cars': '🚛 ТС в очереди',
+            'queue-pallets': '📦 Палеты в очереди',
+            'unloaded-cars': '✅ Выгруженные ТС (сегодня)',
+            'unloaded-pallets': '📦 Выгруженные палеты (сегодня)'
+        };
+
+        // Удаляем старую модалку
+        const old = document.querySelector('.modal-overlay');
+        if (old) old.remove();
+
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay';
+
+        const box = document.createElement('div');
+        box.className = 'modal-box';
+
+        // Заголовок
+        const header = document.createElement('div');
+        header.className = 'modal-header';
+        header.innerHTML = `
+            <h3>${titles[type] || 'Детали'}</h3>
+            <button class="modal-close" onclick="this.closest('.modal-overlay').remove()">✕</button>
+        `;
+
+        // Тело
+        const body = document.createElement('div');
+        body.className = 'modal-body';
+
+        if (data.length === 0) {
+            body.innerHTML = `<div class="empty-message">✨ Нет записей</div>`;
+        } else {
+            let tableHtml = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>📅 Дата / Время</th>
+                            <th>🚛 Номер ТС</th>
+                            <th style="text-align: right;">📦 Палет</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            for (const row of data) {
+                const timeRaw = row[0] || '';
+                let timeStr = timeRaw;
+                try {
+                    const d = new Date(timeRaw);
+                    if (!isNaN(d.getTime())) {
+                        const day = String(d.getDate()).padStart(2, '0');
+                        const month = String(d.getMonth() + 1).padStart(2, '0');
+                        const year = d.getFullYear();
+                        const hh = String(d.getHours()).padStart(2, '0');
+                        const mm = String(d.getMinutes()).padStart(2, '0');
+                        timeStr = `${day}.${month}.${year} ${hh}:${mm}`;
+                    }
+                } catch (_) {}
+
+                const carNumber = row[1] || '—';
+                const pallets = row[2] !== undefined ? parseFloat(String(row[2]).replace(',', '.')) : 0;
+                const palletDisplay = (pallets > 0 && !isNaN(pallets)) ? Math.round(pallets) : '—';
+
+                tableHtml += `
+                    <tr>
+                        <td>${timeStr}</td>
+                        <td><strong>${carNumber}</strong></td>
+                        <td style="text-align: right;">${palletDisplay}</td>
+                    </tr>
+                `;
+            }
+
+            tableHtml += `</tbody></table>`;
+            body.innerHTML = tableHtml;
+        }
+
+        box.appendChild(header);
+        box.appendChild(body);
+        overlay.appendChild(box);
+        document.body.appendChild(overlay);
+
+        // Закрытие по клику на фон
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) overlay.remove();
+        });
+    }
+
+    // ---------- рендер статистики ----------
     function renderStats() {
         const today = new Date();
         const todayStr = today.toISOString().slice(0, 10);
 
-        // Разделяем на "в очереди" (D !== "Да") и "выгружено" (D === "Да")
         const queueRows = allRows.filter(row => {
             const colD = row[3] ? String(row[3]).trim() : '';
             return colD !== 'Да';
@@ -456,11 +772,10 @@
             return colD === 'Да';
         });
 
-        // ---- 1. ТС в очереди (все) ----
-        const queueCars = queueRows.length;
-        $('stat-queue-cars').textContent = queueCars;
+        // ТС в очереди
+        $('stat-queue-cars').textContent = queueRows.length;
 
-        // ---- 2. Палет в очереди (сумма по col 2) ----
+        // Палеты в очереди
         let queuePallets = 0;
         for (const row of queueRows) {
             const val = row[2] !== undefined ? parseFloat(String(row[2]).replace(',', '.')) : 0;
@@ -468,7 +783,7 @@
         }
         $('stat-queue-pallets').textContent = Math.round(queuePallets);
 
-        // ---- 3. Выгружено ТС за сегодня ----
+        // Выгружено ТС за сегодня
         let unloadedCarsToday = 0;
         let unloadedPalletsToday = 0;
 
@@ -495,23 +810,20 @@
         $('stat-unloaded-cars').textContent = unloadedCarsToday;
         $('stat-unloaded-pallets').textContent = Math.round(unloadedPalletsToday);
 
-        // дата для подписи
         const dateStr = today.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
         $('stat-today-date').textContent = dateStr;
     }
 
-    // ---------- рендер графика (по часам за сегодня, только очередь) ----------
+    // ---------- рендер графика ----------
     function renderChart() {
         const today = new Date();
         const todayStr = today.toISOString().slice(0, 10);
 
-        // только не выгруженные (в очереди)
         const queueRows = allRows.filter(row => {
             const colD = row[3] ? String(row[3]).trim() : '';
             return colD !== 'Да';
         });
 
-        // группировка по часам
         const hourMap = new Map();
         for (let h = 0; h < 24; h++) hourMap.set(h, { cars: 0, pallets: 0 });
 
@@ -605,6 +917,7 @@
 
     window.manualRefresh = manualRefresh;
     window.switchChartMode = switchChartMode;
+    window.openModal = openModal;
 </script>
 </body>
 </html>
