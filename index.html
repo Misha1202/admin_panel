@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="theme-color" content="#f5f3ff">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
     <title>Админ-панель очереди</title>
     <style>
         * {
@@ -513,6 +515,13 @@
     let lastUpdateTime = null;
     let chartMode = 'cars';
 
+    function isOffline() { return navigator.onLine === false; }
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
     // ---------- DOM ----------
     const $ = id => document.getElementById(id);
     const statusDot = $('status-dot');
@@ -550,6 +559,12 @@
             setStatus('Обновление…', 'loading');
         }
 
+        if (isOffline() && allRows.length === 0) {
+            isUpdating = false;
+            setStatus('📡 Нет сети — дашборд недоступен', 'error');
+            return;
+        }
+
         try {
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 10000);
@@ -577,9 +592,9 @@
         } catch (error) {
             console.error('Ошибка загрузки:', error);
             if (error.name === 'AbortError') {
-                setStatus('⚠️ Таймаут', 'error');
+                setStatus('⚠️ Таймаут — авто-повтор через 60 с', 'error');
             } else {
-                setStatus('⚠️ Ошибка сети', 'error');
+                setStatus('⚠️ Ошибка сети — авто-повтор через 60 с', 'error');
             }
             if (allRows.length > 0) {
                 renderStats();
@@ -735,8 +750,8 @@
 
                 tableHtml += `
                     <tr>
-                        <td>${timeStr}</td>
-                        <td><strong>${carNumber}</strong></td>
+                        <td>${esc(timeStr)}</td>
+                        <td><strong>${esc(carNumber)}</strong></td>
                         <td style="text-align: right;">${palletDisplay}</td>
                     </tr>
                 `;
